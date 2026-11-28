@@ -66,7 +66,7 @@ export function App() {
 
       <footer class="footer">
         <p>
-          PiSentinel v0.0.4 |{" "}
+          PiSentinel v0.0.5 |{" "}
           <a
             href="https://github.com/linx-systems/pi-sentinel"
             target="_blank"
