@@ -522,7 +522,7 @@ export default defineBackground(() => {
       data: {
         ready: true,
         timestamp: Date.now(),
-        version: "0.0.4",
+        version: "0.0.5",
       },
     }),
     GET_INSTANCES: () => handleGetInstances(),
