@@ -1,10 +1,12 @@
 import type { TargetedEvent } from "preact";
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
 import browser from "webextension-polyfill";
+import { DomainStatus } from "./DomainList";
 import {
   ArrowUpIcon,
   BlockIcon,
   CheckIcon,
+  ClearIcon,
   ErrorIcon,
   RefreshIcon,
   SearchIcon,
@@ -256,48 +258,38 @@ export function QueryLog({ onAddToList }: QueryLogProps) {
 
   if (isLoading) {
     return (
-      <div class="loading">
+      <div class="loading" role="status">
         <div class="spinner" />
-        <span>Loading queries...</span>
+        <span>Loading queries…</span>
       </div>
     );
   }
 
   return (
-    <div
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        height: "100%",
-        position: "relative",
-      }}
-    >
-      <div
-        style={{
-          padding: "8px",
-          display: "flex",
-          gap: "8px",
-          flexShrink: 0,
-          alignItems: "center",
-        }}
-      >
-        <FilterButton
-          label="All"
-          active={filter === "all"}
-          onClick={() => setFilter("all")}
-        />
-        <FilterButton
-          label="Blocked"
-          active={filter === "blocked"}
-          onClick={() => setFilter("blocked")}
-        />
-        <FilterButton
-          label="Allowed"
-          active={filter === "allowed"}
-          onClick={() => setFilter("allowed")}
-        />
+    <div class="query-log">
+      <div class="query-toolbar">
+        <div class="segmented" role="group" aria-label="Filter queries">
+          <FilterButton
+            label="All"
+            active={filter === "all"}
+            onClick={() => setFilter("all")}
+          />
+          <FilterButton
+            label="Blocked"
+            active={filter === "blocked"}
+            onClick={() => setFilter("blocked")}
+          />
+          <FilterButton
+            label="Allowed"
+            active={filter === "allowed"}
+            onClick={() => setFilter("allowed")}
+          />
+        </div>
 
-        <label class="auto-refresh-toggle" style={{ marginLeft: "auto" }}>
+        <label
+          class="auto-refresh-toggle"
+          title="Refresh the query log every 5 seconds"
+        >
           <input
             type="checkbox"
             checked={autoRefreshEnabled}
@@ -305,18 +297,14 @@ export function QueryLog({ onAddToList }: QueryLogProps) {
               toggleAutoRefresh((e.target as HTMLInputElement).checked)
             }
           />
-          <span>Auto</span>
+          <span>Live</span>
         </label>
 
         <button
+          class="icon-btn"
           onClick={() => loadQueries()}
-          style={{
-            background: "none",
-            border: "none",
-            color: "#888",
-            cursor: "pointer",
-          }}
           title="Refresh"
+          aria-label="Refresh query log"
         >
           <RefreshIcon />
         </button>
@@ -330,14 +318,18 @@ export function QueryLog({ onAddToList }: QueryLogProps) {
       {filteredQueries.length === 0 ? (
         !queryNotice && (
           <div class="empty-state">
-            <p>No queries to display.</p>
+            <p>
+              {filter === "all"
+                ? "No queries to display."
+                : `No ${filter} queries in the recent log.`}
+            </p>
           </div>
         )
       ) : (
         <div
           ref={scrollContainerRef}
           onScroll={handleScroll}
-          style={{ padding: "0 8px 8px", overflow: "auto", flex: 1 }}
+          class="query-list"
         >
           {filteredQueries.map((query, index) =>
             query ? (
@@ -365,7 +357,7 @@ export function QueryLog({ onAddToList }: QueryLogProps) {
 
       {isScrolledDown && autoRefreshEnabled && (
         <button
-          class="back-to-top-btn"
+          class="btn btn-secondary btn-small back-to-top-btn"
           onClick={scrollToTop}
           title="Back to top and resume auto-scroll"
         >
@@ -430,40 +422,43 @@ function QueryItem({
   const hasValidDomain = query.domain && query.domain !== "unknown";
 
   return (
-    <div class="query-item">
-      <span class={`status-icon ${blocked ? "blocked" : "allowed"}`}>
+    <div class={`query-item ${blocked ? "is-blocked" : ""}`}>
+      <span
+        class={`status-icon ${blocked ? "blocked" : "allowed"}`}
+        title={blocked ? "Blocked" : "Allowed"}
+        aria-label={blocked ? "Blocked" : "Allowed"}
+        role="img"
+      >
         {blocked ? <ErrorIcon size={14} /> : <CheckIcon size={14} />}
       </span>
       <div class="details">
         <div class="domain-row">
-          <div class="domain" title={query.domain}>
+          <div class="domain mono" title={query.domain}>
             {query.domain || "unknown"}
           </div>
-          {instanceLabel && (
-            <span class="instance-badge" title={`From ${instanceLabel}`}>
-              {instanceLabel}
-            </span>
-          )}
           {hasValidDomain && (
             <div class="domain-actions">
               <button
-                class="action-btn allow"
+                class="icon-btn action-btn allow"
                 onClick={() => onAddToList(query.domain, "allow")}
                 title="Add to allowlist"
+                aria-label={`Add ${query.domain} to allowlist`}
               >
                 <CheckIcon size={14} />
               </button>
               <button
-                class="action-btn block"
+                class="icon-btn action-btn block"
                 onClick={() => onAddToList(query.domain, "deny")}
                 title="Add to denylist"
+                aria-label={`Add ${query.domain} to denylist`}
               >
                 <BlockIcon size={14} />
               </button>
               <button
-                class="action-btn search"
+                class="icon-btn action-btn search"
                 onClick={onSearch}
-                title="Search domain status"
+                title="Check status in Pi-hole"
+                aria-label={`Check ${query.domain} in Pi-hole`}
               >
                 <SearchIcon size={14} />
               </button>
@@ -476,30 +471,14 @@ function QueryItem({
             <div class="instance-search-results">
               {searchResult.entries.map((result) => (
                 <div class="instance-search-row" key={result.instanceId}>
-                  <span class="instance-badge">
+                  <span class="tag instance-badge">
                     {result.instanceName || result.instanceId}
                   </span>
-                  {result.denylist ? (
-                    <span class="status-denylist" data-bullet="●">
-                      Denylisted
-                    </span>
-                  ) : result.allowlist ? (
-                    <span class="status-allowlist" data-bullet="●">
-                      Allowlisted
-                    </span>
-                  ) : result.gravity ? (
-                    <span class="status-blocked" data-bullet="●">
-                      Blocked (gravity)
-                    </span>
-                  ) : (
-                    <span class="status-allowed" data-bullet="○">
-                      Not in blocklist
-                    </span>
-                  )}
+                  <DomainStatus result={result} />
                   {searchResult.entries.length === 1 &&
                     (result.allowlist || result.denylist) && (
                       <button
-                        class="remove-btn"
+                        class="btn btn-secondary btn-small remove-btn"
                         onClick={() =>
                           handleRemove(result.allowlist ? "allow" : "deny")
                         }
@@ -518,15 +497,26 @@ function QueryItem({
                 </div>
               )}
             </div>
-            <button class="dismiss-btn" onClick={onDismiss} title="Dismiss">
-              x
+            <button
+              class="icon-btn dismiss-btn"
+              onClick={onDismiss}
+              title="Hide result"
+              aria-label={`Hide result for ${query.domain}`}
+            >
+              <ClearIcon />
             </button>
           </div>
         )}
 
         <div class="meta">
-          {query.type || "?"} - {clientInfo} - {timeStr}
-          {instanceLabel ? ` - ${instanceLabel}` : ""}
+          <span>{query.type || "?"}</span>
+          <span>{clientInfo}</span>
+          <time class="num">{timeStr}</time>
+          {instanceLabel && (
+            <span class="meta-instance" title={`From ${instanceLabel}`}>
+              {instanceLabel}
+            </span>
+          )}
         </div>
       </div>
     </div>
@@ -542,16 +532,9 @@ interface FilterButtonProps {
 function FilterButton({ label, active, onClick }: FilterButtonProps) {
   return (
     <button
+      class={`segmented-btn ${active ? "active" : ""}`}
       onClick={onClick}
-      style={{
-        background: active ? "#3b82f6" : "#2d2d44",
-        border: "none",
-        color: active ? "#fff" : "#888",
-        padding: "6px 12px",
-        borderRadius: "6px",
-        fontSize: "12px",
-        cursor: "pointer",
-      }}
+      aria-pressed={active}
     >
       {label}
     </button>

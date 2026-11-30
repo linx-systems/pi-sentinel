@@ -3,6 +3,7 @@
  * @module popup/App
  */
 import { useCallback, useEffect, useRef, useState } from "preact/hooks";
+import type { ComponentChildren } from "preact";
 import browser from "webextension-polyfill";
 import { StatsCard } from "./StatsCard";
 import { BlockingToggle } from "./BlockingToggle";
@@ -186,41 +187,69 @@ export function App() {
     }
   };
 
+  const header = (actions: ComponentChildren) => (
+    <header class="header">
+      <h1>
+        <img src="../icons/icon-32.svg" alt="" class="logo" />
+        PiSentinel
+      </h1>
+      <div class="header-actions">
+        {actions}
+        <button
+          class="icon-btn settings-btn"
+          onClick={openOptions}
+          title="Settings"
+          aria-label="Settings"
+        >
+          <SettingsIcon />
+        </button>
+      </div>
+    </header>
+  );
+
   if (viewState === "loading") {
     return (
-      <div class="loading">
+      <div class="loading" role="status">
         <div class="spinner" />
-        <span>Loading...</span>
+        <span>Loading…</span>
       </div>
     );
   }
 
   if (viewState === "not-configured") {
     return (
-      <div class="not-configured">
-        <h2>Welcome to PiSentinel</h2>
-        <p>Configure your Pi-hole server to get started.</p>
-        <button class="config-btn" onClick={openOptions}>
-          Configure Pi-hole
-        </button>
+      <div>
+        {header(null)}
+        <div class="not-configured">
+          <h2>Connect a Pi-hole</h2>
+          <p>
+            Add your Pi-hole's address in settings to see its stats and turn
+            blocking on or off from here.
+          </p>
+          <button class="btn btn-primary config-btn" onClick={openOptions}>
+            Open settings
+          </button>
+        </div>
       </div>
     );
   }
 
   if (viewState === "error") {
     return (
-      <div class="error-state">
-        <div class="message">{error || "Connection error"}</div>
-        <button class="retry-btn" onClick={refetch}>
-          Retry
-        </button>
-        <button
-          class="config-btn"
-          onClick={openOptions}
-          style={{ marginLeft: "8px" }}
-        >
-          Settings
-        </button>
+      <div>
+        {header(null)}
+        <div class="error-state" role="alert">
+          <h2>Can't connect to Pi-hole</h2>
+          <p class="message">{error || "Connection error"}</p>
+          <div class="error-actions">
+            <button class="btn btn-primary retry-btn" onClick={refetch}>
+              Retry
+            </button>
+            <button class="btn btn-secondary config-btn" onClick={openOptions}>
+              Settings
+            </button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -233,80 +262,54 @@ export function App() {
 
   return (
     <div>
-      <header class="header">
-        <h1>
-          <img src="../icons/icon-32.svg" alt="" class="logo" />
-          PiSentinel
-        </h1>
-        <div class="header-actions">
-          <InstanceSelector onInstanceChange={handleInstanceChange} compact />
-          <button class="settings-btn" onClick={openOptions} title="Settings">
-            <SettingsIcon />
-          </button>
-        </div>
-      </header>
+      {header(
+        <InstanceSelector onInstanceChange={handleInstanceChange} compact />,
+      )}
 
       <div
         class={`status-indicator ${state?.isConnected ? "connected" : "disconnected"}`}
+        role="status"
       >
-        <span class={`status-dot ${state?.isConnected ? "" : "pulse"}`} />
-        <span>
-          {state?.isConnected ? "Connected to Pi-hole" : "Disconnected"}
-        </span>
+        <span class="status-dot" />
+        <span>{state?.isConnected ? "Connected" : "Disconnected"}</span>
       </div>
-
-      {state?.stats && (
-        <div class="stats-grid">
-          <StatsCard
-            label="Total Queries"
-            value={formatNumber(state.stats.queries.total)}
-          />
-          <StatsCard
-            label="Blocked"
-            value={formatNumber(state.stats.queries.blocked)}
-            className="blocked"
-          />
-          <StatsCard
-            label="Block Rate"
-            value={`${state.stats.queries.percent_blocked.toFixed(1)}%`}
-            className="percentage"
-          />
-          <StatsCard
-            label="Active Clients"
-            value={state.stats.clients.active.toString()}
-          />
-        </div>
-      )}
 
       <BlockingToggle
         enabled={state?.blockingEnabled ?? true}
         timer={state?.blockingTimer ?? null}
       />
 
+      {state?.stats && (
+        <dl class="stats-grid">
+          <StatsCard
+            label="Queries"
+            value={formatNumber(state.stats.queries.total)}
+          />
+          <StatsCard
+            label="Blocked"
+            value={formatNumber(state.stats.queries.blocked)}
+          />
+          <StatsCard
+            label="Block rate"
+            value={`${state.stats.queries.percent_blocked.toFixed(1)}%`}
+          />
+          <StatsCard
+            label="Active clients"
+            value={state.stats.clients.active.toString()}
+          />
+        </dl>
+      )}
+
       <footer class="footer">
-        <a
-          href="#"
-          class="footer-link"
-          onClick={(e) => {
-            e.preventDefault();
-            openSidebar();
-          }}
-        >
+        <button type="button" class="footer-link" onClick={openSidebar}>
           <DomainIcon />
-          View domains
-        </a>
+          Domains on this page
+        </button>
         {showAdminLink && (
-          <a
-            href="#"
-            class="footer-link"
-            onClick={(e) => {
-              e.preventDefault();
-              openAdminPage();
-            }}
-          >
+          <button type="button" class="footer-link" onClick={openAdminPage}>
+            Pi-hole admin
             <ExternalLinkIcon />
-            Pi-hole Admin
-          </a>
+          </button>
         )}
       </footer>
     </div>

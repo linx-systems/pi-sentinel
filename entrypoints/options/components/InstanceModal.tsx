@@ -135,10 +135,24 @@ export function InstanceModal({
 
   return (
     <div class="modal-overlay" onClick={onClose}>
-      <div class="modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div class="modal-header">
-          <h2>{isEditMode ? "Edit Pi-hole" : "Add Pi-hole"}</h2>
-          <button class="modal-close" onClick={onClose} title="Close">
+          <h2 id="modal-title">
+            {isEditMode ? "Edit Pi-hole" : "Add Pi-hole"}
+          </h2>
+          <button
+            type="button"
+            class="icon-btn modal-close"
+            onClick={onClose}
+            title="Close"
+            aria-label="Close"
+          >
             <CloseIcon />
           </button>
         </div>
@@ -146,7 +160,7 @@ export function InstanceModal({
         <form onSubmit={handleSubmit}>
           <div class="modal-body">
             {error && (
-              <div class="error-message">
+              <div class="callout error error-message" role="alert">
                 <ErrorIcon />
                 {error}
               </div>
@@ -163,7 +177,7 @@ export function InstanceModal({
                 disabled={isLoading}
               />
               <p class="hint">
-                A friendly name to identify this Pi-hole (defaults to hostname)
+                Shown in the extension. Defaults to the hostname.
               </p>
             </div>
 
@@ -182,11 +196,14 @@ export function InstanceModal({
                 required
               />
               <p class="hint">
-                The address of your Pi-hole web interface (without /admin)
+                The address of the Pi-hole web interface, without /admin.
               </p>
 
               {testStatus !== "idle" && (
-                <div class={`connection-status ${testStatus}`}>
+                <div
+                  class={`connection-status ${testStatus}`}
+                  role={testStatus === "error" ? "alert" : "status"}
+                >
                   {testStatus === "testing" && (
                     <>
                       <span class="spinner" />
@@ -238,7 +255,7 @@ export function InstanceModal({
               <>
                 <div class="form-group">
                   <label for="instance-password">
-                    Web Interface Password
+                    Password
                     {isEditMode && " (leave blank to keep current)"}
                   </label>
                   <input
@@ -273,7 +290,7 @@ export function InstanceModal({
                       }
                       disabled={isLoading}
                     />
-                    <span class="checkbox-text">Remember Password</span>
+                    <span class="checkbox-text">Remember password</span>
                   </label>
                   <p class="hint">
                     Stay logged in across browser restarts. Disable on shared
@@ -333,6 +350,7 @@ function CloseIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
@@ -349,6 +367,7 @@ function CheckIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <polyline points="20 6 9 17 4 12" />
     </svg>
@@ -364,6 +383,7 @@ function ErrorIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <circle cx="12" cy="12" r="10" />
       <line x1="15" y1="9" x2="9" y2="15" />

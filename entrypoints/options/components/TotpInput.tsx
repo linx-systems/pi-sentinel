@@ -43,27 +43,27 @@ export function TotpInput({
         Two-Factor Authentication
       </h2>
 
-      <div class="totp-explanation">
-        <p style={{ color: "#888", marginBottom: "8px" }}>
-          Your Pi-hole has Two-Factor Authentication enabled.
-        </p>
-        <p style={{ color: "#aaa", fontSize: "13px", marginBottom: "8px" }}>
-          Open your authenticator app (like Google Authenticator, Authy, or
-          1Password) and enter the 6-digit code shown for your Pi-hole.
-        </p>
-        <p style={{ color: "#666", fontSize: "12px", marginBottom: "16px" }}>
-          This code changes every 30 seconds.
-        </p>
-      </div>
+      <p class="totp-explanation">
+        This Pi-hole uses two-factor authentication. Enter the 6-digit code from
+        your authenticator app. The code changes every 30 seconds.
+      </p>
 
-      {error && <div class="error-message">{error}</div>}
+      {error && (
+        <div class="callout error error-message" role="alert">
+          {error}
+        </div>
+      )}
 
       <form onSubmit={handleSubmit}>
         <div class="totp-section">
-          <div class="label">6-digit code</div>
+          <label class="label" for="totp-code">
+            6-digit code
+          </label>
           <div class="totp-input">
             <input
               ref={inputRef}
+              id="totp-code"
+              class="input"
               type="text"
               inputMode="numeric"
               pattern="[0-9]*"
@@ -78,7 +78,7 @@ export function TotpInput({
         </div>
 
         {showPassword && (
-          <div class="form-group" style={{ marginTop: "16px" }}>
+          <div class="form-group totp-password">
             <label for="totp-password">Password (for re-authentication)</label>
             <input
               type="password"
@@ -126,6 +126,7 @@ function LockIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
       <path d="M7 11V7a5 5 0 0 1 10 0v4" />
