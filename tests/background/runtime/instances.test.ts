@@ -474,6 +474,194 @@ describe("InstanceRuntime", () => {
     });
   });
 
+  describe("startup reconnect", () => {
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+    it("reconnects a remembered instance in the background when no session survived the restart", async () => {
+      const pending = deferred<AuthenticationResult>();
+      harness
+        .client(primary.id)
+        .authenticate.mockReturnValueOnce(pending.promise);
+
+      await runtime.initialize();
+
+      expect(harness.instanceState.get(primary.id)?.connected).not.toBe(true);
+      pending.resolve({ ok: true, session: successfulSession(50_000) });
+      await vi.waitFor(() =>
+        expect(harness.instanceState.get(primary.id)).toMatchObject({
+          connected: true,
+          error: null,
+        }),
+      );
+      expect(harness.client(primary.id).authenticate).toHaveBeenCalledWith(
+        primary.savedPassword,
+        undefined,
+      );
+      expect(harness.sessions.get(primary.id)).toEqual(
+        successfulSession(50_000),
+      );
+    });
+
+    it("reconnects when the stored session has already expired", async () => {
+      harness.sessions.set(primary.id, successfulSession(5_000));
+
+      await runtime.initialize();
+
+      await vi.waitFor(() =>
+        expect(harness.instanceState.get(primary.id)?.connected).toBe(true),
+      );
+    });
+
+    it("keeps a restored session without authenticating again", async () => {
+      harness.sessions.set(primary.id, successfulSession(50_000));
+
+      await runtime.initialize();
+      await settle();
+
+      expect(harness.client(primary.id).authenticate).not.toHaveBeenCalled();
+    });
+
+    it("leaves the instance disconnected without an error when 2FA is required", async () => {
+      harness.client(primary.id).authenticate.mockResolvedValue({
+        ok: false,
+        reason: "totp",
+        message: "One-time password required",
+      } satisfies AuthenticationResult);
+
+      await runtime.initialize();
+      await vi.waitFor(() =>
+        expect(harness.client(primary.id).authenticate).toHaveBeenCalledTimes(
+          1,
+        ),
+      );
+      await settle();
+      await runtime.keepAlive();
+
+      expect(harness.instanceState.get(primary.id)?.connected).not.toBe(true);
+      expect(harness.state.requireTotp).not.toHaveBeenCalled();
+      expect(harness.state.connectionFailed).not.toHaveBeenCalled();
+      expect(harness.client(primary.id).authenticate).toHaveBeenCalledTimes(1);
+    });
+
+    it("does not touch instances without a remembered password", async () => {
+      harness.snapshot.instances = [{ ...primary, savedPassword: null }];
+
+      await runtime.initialize();
+      await settle();
+
+      expect(harness.client(primary.id).authenticate).not.toHaveBeenCalled();
+      expect(harness.state.connectionFailed).not.toHaveBeenCalled();
+      expect(harness.state.connectionSucceeded).not.toHaveBeenCalled();
+    });
+
+    it("does not retry a rejected saved password", async () => {
+      const saveRenewalFailures = vi.fn().mockResolvedValue(undefined);
+      runtime = createInstanceRuntime({
+        ...harness.adapters(),
+        lifecycle: {
+          loadRenewalFailures: vi.fn().mockResolvedValue(new Map()),
+          saveRenewalFailures,
+        },
+      });
+      harness.client(primary.id).authenticate.mockResolvedValue({
+        ok: false,
+        reason: "invalid",
+        message: "Password rejected",
+        error: {
+          kind: "authentication",
+          message: "Password rejected",
+          status: 401,
+        },
+      } satisfies AuthenticationResult);
+
+      await runtime.initialize();
+      await vi.waitFor(() =>
+        expect(harness.client(primary.id).authenticate).toHaveBeenCalledTimes(
+          1,
+        ),
+      );
+      await settle();
+      await runtime.keepAlive();
+
+      expect(harness.client(primary.id).authenticate).toHaveBeenCalledTimes(1);
+      expect(harness.state.connectionFailed).not.toHaveBeenCalled();
+      expect(saveRenewalFailures).not.toHaveBeenCalled();
+    });
+
+    it("retries an unreachable host once on the next keepalive without counting a renewal failure", async () => {
+      const saveRenewalFailures = vi.fn().mockResolvedValue(undefined);
+      runtime = createInstanceRuntime({
+        ...harness.adapters(),
+        lifecycle: {
+          loadRenewalFailures: vi.fn().mockResolvedValue(new Map()),
+          saveRenewalFailures,
+        },
+      });
+      const client = harness.client(primary.id);
+      client.authenticate.mockResolvedValue({
+        ok: false,
+        reason: "invalid",
+        message: "Can't reach the host",
+        error: { kind: "network", message: "Can't reach the host", status: 0 },
+      } satisfies AuthenticationResult);
+
+      await runtime.initialize();
+      await vi.waitFor(() =>
+        expect(client.authenticate).toHaveBeenCalledTimes(1),
+      );
+      await settle();
+      expect(harness.state.connectionFailed).not.toHaveBeenCalled();
+
+      client.authenticate.mockResolvedValueOnce({
+        ok: false,
+        reason: "invalid",
+        message: "Can't reach the host",
+        error: { kind: "network", message: "Can't reach the host", status: 0 },
+      } satisfies AuthenticationResult);
+      await runtime.keepAlive();
+      expect(client.authenticate).toHaveBeenCalledTimes(2);
+
+      await runtime.keepAlive();
+      expect(client.authenticate).toHaveBeenCalledTimes(2);
+      expect(harness.state.connectionFailed).not.toHaveBeenCalled();
+      expect(saveRenewalFailures).not.toHaveBeenCalled();
+      expect(harness.instanceState.get(primary.id)?.connected).not.toBe(true);
+    });
+
+    it("connects on the keepalive retry once the host is reachable", async () => {
+      const client = harness.client(primary.id);
+      client.authenticate.mockRejectedValueOnce(new Error("fetch failed"));
+
+      await runtime.initialize();
+      await vi.waitFor(() =>
+        expect(client.authenticate).toHaveBeenCalledTimes(1),
+      );
+      await settle();
+
+      await runtime.keepAlive();
+
+      expect(harness.instanceState.get(primary.id)?.connected).toBe(true);
+      expect(harness.sessions.has(primary.id)).toBe(true);
+    });
+
+    it("cancels the keepalive retry after a manual disconnect", async () => {
+      const client = harness.client(primary.id);
+      client.authenticate.mockRejectedValueOnce(new Error("fetch failed"));
+
+      await runtime.initialize();
+      await vi.waitFor(() =>
+        expect(client.authenticate).toHaveBeenCalledTimes(1),
+      );
+      await settle();
+      await runtime.disconnect(primary.id);
+
+      await runtime.keepAlive();
+
+      expect(client.authenticate).toHaveBeenCalledTimes(1);
+      expect(harness.instanceState.get(primary.id)?.connected).toBe(false);
+    });
+  });
+
   it("projects the persisted selection after initialization", async () => {
     harness.snapshot.instances = [primary, secondary];
     harness.snapshot.activeInstanceId = secondary.id;

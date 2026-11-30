@@ -1,4 +1,5 @@
 import type { ConnectInstanceFailure } from "~/utils/connection-failure";
+import { logger } from "~/utils/logger";
 import type { BlockingStatus } from "~/utils/types";
 
 export type ConnectInstanceInput = {
@@ -160,6 +161,7 @@ class ManagedInstanceRuntime implements InstanceRuntime {
   private readonly generations = new Map<string, number>();
   private readonly renewalFailures = new Map<string, number>();
   private readonly operationTails = new Map<string, Promise<void>>();
+  private readonly startupRetries = new Set<string>();
   private mutationTail: Promise<void> = Promise.resolve();
 
   constructor(private readonly adapters: RuntimeAdapters) {}
@@ -323,6 +325,11 @@ class ManagedInstanceRuntime implements InstanceRuntime {
     await this.ready();
     await Promise.all(
       this.snapshot.instances.map(async (instance) => {
+        if (this.startupRetries.delete(instance.id)) {
+          await this.reconnectRemembered(instance, false);
+          return;
+        }
+
         const state = this.states.get(instance.id);
         if (
           !state?.connected ||
@@ -451,6 +458,84 @@ class ManagedInstanceRuntime implements InstanceRuntime {
     await this.adapters.state.selectInstance(this.snapshot.activeInstanceId);
 
     this.initialized = true;
+    // Sessions live in storage.session, which the browser clears on exit.
+    // Re-authenticate remembered instances in the background so a restart does
+    // not leave them disconnected, without holding up initialization on slow
+    // or unreachable Pi-holes.
+    void this.reconnectRememberedInstances();
+  }
+
+  private async reconnectRememberedInstances(): Promise<void> {
+    await Promise.all(
+      this.snapshot.instances
+        .filter((instance) => !this.states.get(instance.id)?.connected)
+        .map((instance) => this.reconnectRemembered(instance)),
+    );
+  }
+
+  /**
+   * Silently signs in with the saved password. Needing a 2FA code, a rejected
+   * password or an unreachable host leaves the instance disconnected for the
+   * user to connect manually; none of these count as renewal failures.
+   * Unreachable or failing hosts are retried once on the next keepalive.
+   */
+  private async reconnectRemembered(
+    instance: RuntimeInstance,
+    mayRetry = true,
+  ): Promise<void> {
+    const generation = this.generation(instance.id);
+    try {
+      await this.enqueue(instance.id, async () => {
+        if (
+          !this.current(instance.id, generation) ||
+          this.states.get(instance.id)?.connected
+        ) {
+          return;
+        }
+
+        const password = await this.getSavedPassword(instance);
+        if (password === null) return;
+
+        let result: AuthenticationResult;
+        try {
+          result = await this.client(instance).authenticate(
+            password,
+            undefined,
+          );
+        } catch {
+          if (mayRetry && this.current(instance.id, generation)) {
+            this.startupRetries.add(instance.id);
+          }
+          return;
+        }
+
+        if (!this.current(instance.id, generation)) return;
+        if (!result.ok) {
+          if (
+            mayRetry &&
+            result.reason !== "totp" &&
+            result.error?.kind !== "authentication"
+          ) {
+            this.startupRetries.add(instance.id);
+          }
+          return;
+        }
+
+        await this.adapters.storage.saveSession(instance.id, result.session);
+        if (!this.current(instance.id, generation)) return;
+        this.sessions.set(instance.id, result.session);
+        this.states.set(instance.id, {
+          connected: true,
+          session: result.session,
+        });
+        await this.adapters.state.connectionSucceeded(instance.id);
+      });
+    } catch (error) {
+      logger.warn(
+        `[PiSentinel] Automatic reconnect failed for ${instance.id}:`,
+        error,
+      );
+    }
   }
 
   private async blockingOperation(
@@ -545,6 +630,7 @@ class ManagedInstanceRuntime implements InstanceRuntime {
   }
 
   private invalidate(instanceId: string): void {
+    this.startupRetries.delete(instanceId);
     this.generations.set(instanceId, this.generation(instanceId) + 1);
   }
 
