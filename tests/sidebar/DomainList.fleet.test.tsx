@@ -52,7 +52,7 @@ describe("DomainList fleet search presentation", () => {
       </ToastProvider>,
     );
 
-    fireEvent.click(screen.getByTitle("Search in Pi-hole"));
+    fireEvent.click(screen.getByTitle("Check status in Pi-hole"));
     expect(inspection.lookup).toHaveBeenCalledWith("example.com");
 
     await waitFor(() => {
@@ -60,7 +60,7 @@ describe("DomainList fleet search presentation", () => {
         screen.getByText("Search incomplete: Primary unavailable (offline)."),
       ).toBeTruthy();
     });
-    expect(screen.queryByText("○ Not in blocklist")).toBeNull();
+    expect(screen.queryByText("Not blocked")).toBeNull();
     unmount();
     expect(inspection.destroy).toHaveBeenCalledTimes(1);
   });

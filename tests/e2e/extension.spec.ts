@@ -160,13 +160,13 @@ test.describe("PiSentinel Extension", () => {
     await toggleButton.click();
 
     // Verify timer options appear
-    await expect(page.locator("text=Disable for:")).toBeVisible();
+    await expect(page.locator("text=Turn off blocking for")).toBeVisible();
 
     // Click on 5 minutes option
     await page.click('button:has-text("5 minutes")');
 
     // Verify blocking is disabled
-    await expect(page.locator("text=Blocking Disabled")).toBeVisible();
+    await expect(page.locator("text=Blocking is off")).toBeVisible();
     await expect(page.locator("text=5m remaining")).toBeVisible();
   });
 });

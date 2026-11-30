@@ -43,47 +43,45 @@ export function PasswordPromptModal({
 
   return (
     <div class="modal-overlay" onClick={onClose}>
-      <div class="modal password-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        class="modal password-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div class="modal-header">
-          <h2>Connect to {displayName}</h2>
-          <button class="modal-close" onClick={onClose} title="Close">
+          <h2 id="modal-title">Connect to {displayName}</h2>
+          <button
+            type="button"
+            class="icon-btn modal-close"
+            onClick={onClose}
+            title="Close"
+            aria-label="Close"
+          >
             <CloseIcon />
           </button>
         </div>
 
         <form onSubmit={handleSubmit}>
           <div class="modal-body">
-            <p
-              class="modal-url"
-              style={{ color: "#888", fontSize: "13px", marginBottom: "12px" }}
-            >
-              {instance.piholeUrl}
-            </p>
+            <p class="modal-url mono">{instance.piholeUrl}</p>
 
             {error && (
-              <div class="error-message">
+              <div class="callout error error-message" role="alert">
                 <ErrorIcon />
                 {error}
               </div>
             )}
 
             <p class="modal-description">
-              Enter your Pi-hole password to connect. If your Pi-hole doesn't
-              have a password configured, leave it blank.
+              Enter the password for the Pi-hole web interface.
             </p>
 
             <div class="form-group">
               <label for="connect-password">
                 Pi-hole Password
-                <span
-                  style={{
-                    color: "#888",
-                    fontWeight: "normal",
-                    marginLeft: "4px",
-                  }}
-                >
-                  (leave blank if none)
-                </span>
+                <span class="label-hint">(leave blank if none)</span>
               </label>
               <input
                 ref={inputRef}
@@ -138,6 +136,7 @@ function CloseIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
@@ -154,6 +153,7 @@ function ErrorIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <circle cx="12" cy="12" r="10" />
       <line x1="15" y1="9" x2="9" y2="15" />

@@ -197,9 +197,9 @@ function AppContent() {
 
   if (isLoading) {
     return (
-      <div class="loading">
+      <div class="loading" role="status">
         <div class="spinner" />
-        <span>Loading...</span>
+        <span>Loading…</span>
       </div>
     );
   }
@@ -207,42 +207,55 @@ function AppContent() {
   if (!isConnected) {
     return (
       <div class="not-connected">
-        <h2>Not Connected</h2>
-        <p>Configure your Pi-hole connection to view domains.</p>
-        <button onClick={openOptions}>Configure Pi-hole</button>
+        <h2>Not connected</h2>
+        <p>
+          Connect a Pi-hole in settings to see the domains this page loads and
+          allow or block them.
+        </p>
+        <button class="btn btn-primary" onClick={openOptions}>
+          Open settings
+        </button>
       </div>
     );
   }
 
+  const domainCount = tabDomains?.domains.length || 0;
+
   return (
-    <div style={{ height: "100%", display: "flex", flexDirection: "column" }}>
+    <div class="sidebar-shell">
       <header class="header">
         <div class="header-top">
-          <h1>PiSentinel Domains</h1>
+          <div class="header-title">
+            <h1>PiSentinel</h1>
+            {tabDomains && (
+              <div class="current-site" title={tabDomains.pageUrl}>
+                {tabDomains.firstPartyDomain}
+              </div>
+            )}
+          </div>
           <InstanceSelector compact />
         </div>
-        {tabDomains && (
-          <div class="current-site" title={tabDomains.pageUrl}>
-            {tabDomains.firstPartyDomain}
-          </div>
-        )}
         {tabDomains?.pageBlocked && (
-          <div class="page-blocked" role="status">
-            <p>
-              This page may be blocked by Pi-hole.{" "}
-              {tabDomains.pageBlocked.domain} appears on a blocklist
-              {tabDomains.pageBlocked.instanceName
-                ? ` on ${tabDomains.pageBlocked.instanceName}`
-                : ""}
-              .
-            </p>
-            <button
-              onClick={() =>
-                handleAddToList(tabDomains.pageBlocked!.domain, "allow")
-              }
-            >
-              Allow domain
-            </button>
+          <div class="page-blocked callout warning" role="status">
+            <div>
+              <p>
+                This page may be blocked by Pi-hole.{" "}
+                <span class="mono">{tabDomains.pageBlocked.domain}</span>{" "}
+                appears on a blocklist
+                {tabDomains.pageBlocked.instanceName
+                  ? ` on ${tabDomains.pageBlocked.instanceName}`
+                  : ""}
+                .
+              </p>
+              <button
+                class="btn btn-secondary btn-small"
+                onClick={() =>
+                  handleAddToList(tabDomains.pageBlocked!.domain, "allow")
+                }
+              >
+                Allow domain
+              </button>
+            </div>
           </div>
         )}
       </header>
@@ -254,7 +267,7 @@ function AppContent() {
           role="tab"
           aria-selected={activeTab === "domains"}
         >
-          Domains ({tabDomains?.domains.length || 0})
+          Domains <span class="tab-count num">{domainCount}</span>
         </button>
         <button
           class={`tab ${activeTab === "queries" ? "active" : ""}`}
@@ -262,7 +275,7 @@ function AppContent() {
           role="tab"
           aria-selected={activeTab === "queries"}
         >
-          Query Log
+          Query log
         </button>
         <button
           class={`tab ${activeTab === "repair" ? "active" : ""}`}

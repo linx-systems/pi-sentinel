@@ -70,27 +70,53 @@ export function BlockingToggle({ enabled, timer }: BlockingToggleProps) {
     return `${Math.round(seconds / 3600)}h remaining`;
   };
 
+  const remaining =
+    !enabled && remainingTime && remainingTime > 0 ? remainingTime : null;
+
   return (
-    <div class="blocking-section">
+    <section
+      class={`blocking-section ${enabled ? "is-on" : "is-off"}`}
+      aria-label="Ad blocking"
+    >
       <div class="blocking-header">
-        <span class="label">
-          {enabled ? "Blocking Active" : "Blocking Disabled"}
-        </span>
+        <div class="blocking-text">
+          <span class="label">
+            {enabled ? "Blocking is on" : "Blocking is off"}
+          </span>
+          {remaining !== null ? (
+            <span class="timer-info">{formatTimer(remaining)}</span>
+          ) : (
+            !enabled && (
+              <span class="blocking-hint">
+                Ads and trackers are not blocked
+              </span>
+            )
+          )}
+        </div>
         <button
           class={`toggle ${enabled ? "active" : "disabled-state"}`}
           onClick={handleToggle}
           disabled={isLoading}
-          aria-label={enabled ? "Disable blocking" : "Enable blocking"}
+          role="switch"
+          aria-checked={enabled}
+          aria-label="Blocking"
+          title={enabled ? "Turn off blocking" : "Turn on blocking"}
         />
       </div>
 
-      {!enabled && remainingTime && remainingTime > 0 && (
-        <div class="timer-info">{formatTimer(remainingTime)}</div>
-      )}
-
       {showTimers && (
         <div class="timer-section">
-          <div class="label">Disable for:</div>
+          <div class="timer-section-header">
+            <span class="label">Turn off blocking for</span>
+            <button
+              type="button"
+              class="btn btn-ghost btn-small"
+              onClick={() => setShowTimers(false)}
+              disabled={isLoading}
+            >
+              Cancel
+            </button>
+          </div>
           <div class="timer-buttons">
             {DISABLE_TIMERS.map(({ label, value }) => (
               <button
@@ -105,6 +131,6 @@ export function BlockingToggle({ enabled, timer }: BlockingToggleProps) {
           </div>
         </div>
       )}
-    </div>
+    </section>
   );
 }

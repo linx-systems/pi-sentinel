@@ -36,19 +36,22 @@ export function InstanceCard({
     connectionFailure,
   );
   return (
-    <div class={`instance-card ${isActive ? "active" : ""}`}>
+    <section
+      class={`instance-card ${isActive ? "active" : ""}`}
+      aria-label={displayName}
+    >
       <div class="instance-card-header">
         <div class="instance-info">
           <h3 class="instance-name">{displayName}</h3>
-          <span class="instance-url">{instance.piholeUrl}</span>
+          <span class="instance-url mono">{instance.piholeUrl}</span>
         </div>
         <div class="instance-status">
-          {isActive && <span class="active-indicator">Active</span>}
+          {isActive && <span class="tag accent active-indicator">Active</span>}
           <span
-            class={`status-badge ${isConnected ? "connected" : "disconnected"}`}
+            class={`tag status-badge ${isConnected ? "ok connected" : "disconnected"}`}
           >
-            <span class="status-dot" />
-            {isConnected ? "Connected" : "Disconnected"}
+            <span class="status-dot" aria-hidden="true" />
+            {isConnected ? "Connected" : "Not connected"}
           </span>
         </div>
       </div>
@@ -56,10 +59,10 @@ export function InstanceCard({
         (httpsNetworkGuidance ||
           connectionFailure ||
           state?.connectionError) && (
-          <div class="instance-error">
+          <div class="callout error instance-error" role="alert">
             <ErrorIcon />
             {httpsNetworkGuidance ? (
-              <div>
+              <div class="instance-error-body">
                 <p>
                   Chrome could not establish the HTTPS connection. The
                   certificate may need to be trusted, or the Pi-hole may be
@@ -81,26 +84,26 @@ export function InstanceCard({
         )}
 
       {isConnected && state?.stats && (
-        <div class="instance-stats">
+        <dl class="instance-stats">
           <div class="stat-item">
-            <span class="stat-value">
+            <dt class="stat-label">Queries</dt>
+            <dd class="stat-value num">
               {formatNumber(state.stats.queries.total)}
-            </span>
-            <span class="stat-label">Queries</span>
+            </dd>
           </div>
           <div class="stat-item">
-            <span class="stat-value">
+            <dt class="stat-label">Blocked</dt>
+            <dd class="stat-value num">
               {formatNumber(state.stats.queries.blocked)}
-            </span>
-            <span class="stat-label">Blocked</span>
+            </dd>
           </div>
           <div class="stat-item">
-            <span class="stat-value">
+            <dt class="stat-label">Block rate</dt>
+            <dd class="stat-value num">
               {state.stats.queries.percent_blocked.toFixed(1)}%
-            </span>
-            <span class="stat-label">Block Rate</span>
+            </dd>
           </div>
-        </div>
+        </dl>
       )}
 
       <div class="instance-card-actions">
@@ -127,27 +130,33 @@ export function InstanceCard({
             onClick={() => onSetActive(instance.id)}
             title="Set as active Pi-hole"
           >
-            Set Active
+            Make active
           </button>
         )}
 
+        <span class="instance-card-actions-spacer" />
+
         <button
-          class="btn btn-small btn-secondary btn-icon"
+          class="btn btn-small btn-ghost"
           onClick={() => onEdit(instance)}
           title="Edit"
+          aria-label={`Edit ${displayName}`}
         >
           <EditIcon />
+          Edit
         </button>
 
         <button
-          class="btn btn-small btn-danger btn-icon"
+          class="btn btn-small btn-danger-ghost"
           onClick={() => onDelete(instance.id)}
           title="Delete"
+          aria-label={`Delete ${displayName}`}
         >
           <DeleteIcon />
+          Delete
         </button>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -193,6 +202,7 @@ function ErrorIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <circle cx="12" cy="12" r="10" />
       <line x1="15" y1="9" x2="9" y2="15" />
@@ -210,6 +220,7 @@ function EditIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -226,6 +237,7 @@ function DeleteIcon() {
       fill="none"
       stroke="currentColor"
       stroke-width="2"
+      aria-hidden="true"
     >
       <polyline points="3 6 5 6 21 6" />
       <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />

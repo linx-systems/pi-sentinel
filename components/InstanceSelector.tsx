@@ -211,6 +211,8 @@ export function InstanceSelector({
         class={`instance-selector-trigger ${isSwitching ? "switching" : ""}`}
         onClick={() => !isSwitching && setIsOpen(!isOpen)}
         title="Switch Pi-hole instance"
+        aria-label={`Pi-hole: ${currentLabel}`}
+        aria-expanded={isOpen}
         disabled={isSwitching}
       >
         {isSwitching ? (
@@ -222,7 +224,7 @@ export function InstanceSelector({
       </button>
 
       {switchError && (
-        <div class="instance-selector-error" title={switchError}>
+        <div class="instance-selector-error" title={switchError} role="alert">
           {switchError}
         </div>
       )}

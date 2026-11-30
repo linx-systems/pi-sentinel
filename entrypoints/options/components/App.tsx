@@ -39,25 +39,37 @@ export function App() {
   return (
     <div>
       <header class="header">
-        <h1>
-          <img src="../icons/icon-48.svg" alt="" class="logo" />
-          PiSentinel Settings
-        </h1>
-        <p class="subtitle">Manage your Pi-hole instances</p>
+        <img src="../icons/icon-48.svg" alt="" class="logo" />
+        <h1>PiSentinel settings</h1>
       </header>
 
       {message && (
-        <div class={`status-message ${message.type}`}>
+        <div
+          class={`callout status-message ${message.type}`}
+          role={message.type === "error" ? "alert" : "status"}
+        >
           {message.type === "success" && <CheckIcon />}
           {message.type === "error" && <ErrorIcon />}
           {message.type === "info" && <InfoIcon />}
-          {message.text}
+          <span class="status-message-text">{message.text}</span>
           <button
-            class="message-dismiss"
+            class="icon-btn message-dismiss"
             onClick={() => setMessage(null)}
             title="Dismiss"
+            aria-label="Dismiss message"
           >
-            ×
+            <svg
+              width="14"
+              height="14"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </svg>
           </button>
         </div>
       )}
@@ -66,7 +78,7 @@ export function App() {
 
       <footer class="footer">
         <p>
-          PiSentinel v0.0.5 |{" "}
+          PiSentinel v0.0.5 ·{" "}
           <a
             href="https://github.com/linx-systems/pi-sentinel"
             target="_blank"

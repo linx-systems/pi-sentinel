@@ -20,16 +20,16 @@ describe("BlockingToggle", () => {
   });
 
   describe("rendering", () => {
-    it('should show "Blocking Active" when enabled', () => {
+    it('should show "Blocking is on" when enabled', () => {
       render(<BlockingToggle enabled={true} timer={null} />);
 
-      expect(screen.getByText("Blocking Active")).toBeTruthy();
+      expect(screen.getByText("Blocking is on")).toBeTruthy();
     });
 
-    it('should show "Blocking Disabled" when disabled', () => {
+    it('should show "Blocking is off" when disabled', () => {
       render(<BlockingToggle enabled={false} timer={null} />);
 
-      expect(screen.getByText("Blocking Disabled")).toBeTruthy();
+      expect(screen.getByText("Blocking is off")).toBeTruthy();
     });
 
     it("should apply active class when enabled", () => {
@@ -156,7 +156,7 @@ describe("BlockingToggle", () => {
       fireEvent.click(toggleButton);
 
       await waitFor(() => {
-        expect(screen.getByText("Disable for:")).toBeTruthy();
+        expect(screen.getByText("Turn off blocking for")).toBeTruthy();
       });
     });
 
@@ -278,7 +278,7 @@ describe("BlockingToggle", () => {
       });
 
       await waitFor(() => {
-        expect(screen.queryByText("Disable for:")).toBeFalsy();
+        expect(screen.queryByText("Turn off blocking for")).toBeFalsy();
       });
     });
   });

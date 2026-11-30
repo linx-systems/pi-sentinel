@@ -481,7 +481,7 @@ export function InstanceList({ commands, onMessage }: InstanceListProps) {
     return (
       <div class="loading">
         <div class="spinner" />
-        <span>Loading...</span>
+        <span role="status">Loading…</span>
       </div>
     );
   }
@@ -501,10 +501,7 @@ export function InstanceList({ commands, onMessage }: InstanceListProps) {
   return (
     <div class="instance-list">
       <div class="instance-list-header">
-        <h2>
-          <ServerIcon />
-          Pi-hole Instances
-        </h2>
+        <h2>Pi-hole instances</h2>
         <button class="btn btn-primary" onClick={handleAddInstance}>
           <PlusIcon />
           Add Pi-hole
@@ -514,10 +511,13 @@ export function InstanceList({ commands, onMessage }: InstanceListProps) {
       {instances.length === 0 ? (
         <div class="empty-state">
           <div class="empty-icon">
-            <ServerIcon size={48} />
+            <ServerIcon size={32} />
           </div>
-          <h3>No Pi-holes configured</h3>
-          <p>Add your first Pi-hole instance to get started.</p>
+          <h3>No Pi-hole added yet</h3>
+          <p>
+            Add the address of your Pi-hole to see its stats and manage blocking
+            from the browser.
+          </p>
           <button class="btn btn-primary" onClick={handleAddInstance}>
             Add Pi-hole
           </button>

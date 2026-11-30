@@ -185,10 +185,8 @@ export function DomainList({
         <div class="icon">
           <GlobeIcon />
         </div>
-        <p>No domains detected on this page yet.</p>
-        <p style={{ fontSize: "11px", marginTop: "8px" }}>
-          Navigate to a website to see its domains.
-        </p>
+        <p class="empty-title">No domains recorded for this tab</p>
+        <p>Open or reload a website to see the domains it contacts.</p>
       </div>
     );
   }
@@ -197,15 +195,16 @@ export function DomainList({
     <div>
       <div class="search-box">
         <input
-          type="text"
-          class="search-input"
-          placeholder="Search domains..."
+          type="search"
+          class="input search-input"
+          placeholder="Filter domains"
+          aria-label="Filter domains"
           value={searchQuery}
           onInput={(e) => setSearchQuery((e.target as HTMLInputElement).value)}
         />
         <label
           class="auto-search-toggle"
-          title="⚠️ Warning: May impact Pi-hole performance on low-powered devices. Searches up to 2 domains at a time with protective delays."
+          title="Check every domain on this page automatically. Checks 2 domains at a time, which can slow down a low-powered Pi-hole."
         >
           <input
             type="checkbox"
@@ -214,16 +213,19 @@ export function DomainList({
               toggleAutoSearch((e.target as HTMLInputElement).checked)
             }
           />
-          <span>Auto</span>
+          <span>Auto-check</span>
         </label>
         {isAutoSearching && (
-          <span class="auto-search-status">Searching...</span>
+          <span class="auto-search-status" role="status">
+            Checking…
+          </span>
         )}
         <button
-          class="search-all-btn"
+          class="icon-btn search-all-btn"
           onClick={handleSearchAll}
           disabled={isSearchingAll || isAutoSearching}
-          title="Search all domains in Pi-hole"
+          title="Check all domains in Pi-hole"
+          aria-label="Check all domains in Pi-hole"
         >
           {isSearchingAll ? <SpinnerIcon /> : <SearchAllIcon />}
         </button>
@@ -233,9 +235,10 @@ export function DomainList({
             inspection.resultFor(domain) !== undefined,
         ) && (
           <button
-            class="clear-results-btn"
+            class="icon-btn clear-results-btn"
             onClick={clearAllResults}
-            title="Clear all search results"
+            title="Clear all results"
+            aria-label="Clear all results"
           >
             <ClearIcon />
           </button>
@@ -245,8 +248,8 @@ export function DomainList({
       {filteredFirstParty.length > 0 && (
         <div class="domain-section">
           <div class="section-header">
-            <span>First-party</span>
-            <span class="count">{filteredFirstParty.length}</span>
+            <h2>This site</h2>
+            <span class="count num">{filteredFirstParty.length}</span>
           </div>
           <ul class="domain-list">
             {filteredFirstParty.map((domain) => (
@@ -278,8 +281,8 @@ export function DomainList({
       {filteredThirdParty.length > 0 && (
         <div class="domain-section">
           <div class="section-header">
-            <span>Third-party</span>
-            <span class="count">{filteredThirdParty.length}</span>
+            <h2>Third parties</h2>
+            <span class="count num">{filteredThirdParty.length}</span>
           </div>
           <ul class="domain-list">
             {filteredThirdParty.map((domain) => (
@@ -310,7 +313,7 @@ export function DomainList({
 
       {filteredFirstParty.length === 0 && filteredThirdParty.length === 0 && (
         <div class="empty-state">
-          <p>No domains match "{searchQuery}"</p>
+          <p>No domains match "{searchQuery}".</p>
         </div>
       )}
     </div>
@@ -356,32 +359,46 @@ function DomainItem({
   return (
     <li class="domain-item">
       <div class="domain-row">
-        <span class={`domain ${isFirstParty ? "first-party" : "third-party"}`}>
+        <span
+          class={`domain ${isFirstParty ? "first-party" : "third-party"}`}
+          title={domain}
+        >
           {domain}
         </span>
         <div class="domain-actions">
           <button
-            class="action-btn allow"
+            class="icon-btn action-btn allow"
             onClick={() => onAddToList(domain, "allow")}
             title="Add to allowlist"
+            aria-label={`Add ${domain} to allowlist`}
           >
             <CheckIcon size={14} />
           </button>
           <button
-            class="action-btn block"
+            class="icon-btn action-btn block"
             onClick={() => onAddToList(domain, "deny")}
             title="Add to denylist"
+            aria-label={`Add ${domain} to denylist`}
           >
             <BlockIcon />
           </button>
           <button
-            class="action-btn search"
+            class="icon-btn action-btn search"
             onClick={onSearch}
-            title="Search in Pi-hole"
+            title="Check status in Pi-hole"
+            aria-label={`Check ${domain} in Pi-hole`}
           >
             <SearchIcon />
           </button>
           <div class="temporary-allow-controls">
+            <button
+              class="temporary-allow-btn"
+              onClick={createTemporaryAllow}
+              title={`Temporarily allow ${domain}`}
+              aria-label={`Temporarily allow ${domain}`}
+            >
+              Allow for
+            </button>
             <select
               class="temporary-allow-select"
               value={temporaryDuration}
@@ -394,21 +411,13 @@ function DomainItem({
               <option value="3600">1 hour</option>
               <option value="session">Session</option>
             </select>
-            <button
-              class="action-btn allow"
-              onClick={createTemporaryAllow}
-              title={`Temporarily allow ${domain}`}
-              aria-label={`Temporarily allow ${domain}`}
-            >
-              Temp
-            </button>
           </div>
         </div>
       </div>
       {temporaryAllows.map((entry) => (
         <div class="temporary-allow-badge" key={entry.id}>
           <span>
-            Temporary: {entry.instanceName} ·{" "}
+            Temporarily allowed on {entry.instanceName} ·{" "}
             {entry.cleanupPending
               ? "cleanup retry pending"
               : formatTemporaryRemaining(entry, now)}
@@ -432,15 +441,7 @@ function DomainItem({
                   <div class="instance-search-row" key={result.instanceId}>
                     <span class="instance-badge">{label}</span>
                     <span class="search-status">
-                      {result.denylist ? (
-                        <span class="status-denylist">● Denylisted</span>
-                      ) : result.allowlist ? (
-                        <span class="status-allowlist">● Allowlisted</span>
-                      ) : result.gravity ? (
-                        <span class="status-blocked">● Blocked (gravity)</span>
-                      ) : (
-                        <span class="status-allowed">○ Not in blocklist</span>
-                      )}
+                      <DomainStatus result={result} />
                     </span>
                   </div>
                 );
@@ -454,16 +455,31 @@ function DomainItem({
             )}
           </div>
           <button
-            class="dismiss-btn two-row"
+            class="icon-btn dismiss-btn"
             onClick={onDismiss}
-            title="Dismiss"
+            title="Hide result"
+            aria-label={`Hide result for ${domain}`}
           >
-            ×
+            <ClearIcon />
           </button>
         </div>
       )}
     </li>
   );
+}
+
+export function DomainStatus({
+  result,
+}: {
+  result: { denylist: boolean; allowlist: boolean; gravity: boolean };
+}) {
+  if (result.denylist)
+    return <span class="status status-denylist">On denylist</span>;
+  if (result.allowlist)
+    return <span class="status status-allowlist">On allowlist</span>;
+  if (result.gravity)
+    return <span class="status status-blocked">On blocklist</span>;
+  return <span class="status status-allowed">Not blocked</span>;
 }
 
 function formatTemporaryRemaining(

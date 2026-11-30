@@ -44,7 +44,9 @@ export function ToastProvider({ children }: { children: ComponentChildren }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      {toast && <div class={`toast ${toast.type}`}>{toast.message}</div>}
+      <div class="toast-region" role="status" aria-live="polite">
+        {toast && <div class={`toast ${toast.type}`}>{toast.message}</div>}
+      </div>
     </ToastContext.Provider>
   );
 }

@@ -298,7 +298,7 @@ export function Repair({ temporaryAllows }: RepairProps) {
         temporarily.
       </p>
       <button
-        class="repair-capture-button"
+        class="btn btn-primary repair-capture-button"
         onClick={capture}
         disabled={isCapturing || isAllowing}
       >
@@ -306,7 +306,7 @@ export function Repair({ temporaryAllows }: RepairProps) {
       </button>
 
       {captureError && (
-        <p class="repair-feedback error" role="alert">
+        <p class="repair-feedback callout error" role="alert">
           {captureError}
         </p>
       )}
@@ -351,7 +351,7 @@ export function Repair({ temporaryAllows }: RepairProps) {
                   disabled={isAllowing}
                 />
                 <span class="repair-candidate-content">
-                  <span class="repair-candidate-domain">
+                  <span class="repair-candidate-domain mono">
                     {candidate.domain}
                   </span>
                   <span class="repair-candidate-reasons">
@@ -363,7 +363,7 @@ export function Repair({ temporaryAllows }: RepairProps) {
           </div>
 
           <button
-            class="repair-allow-button"
+            class="btn btn-primary repair-allow-button"
             onClick={allowSelected}
             disabled={selectedDomains.size === 0 || isAllowing}
           >
@@ -376,7 +376,7 @@ export function Repair({ temporaryAllows }: RepairProps) {
 
       {entryIds.length > 0 && (
         <button
-          class="repair-undo-button"
+          class="btn btn-secondary repair-undo-button"
           onClick={undoAll}
           disabled={isUndoing}
         >
